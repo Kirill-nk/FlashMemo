@@ -74,7 +74,7 @@ fun QuizScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f) // Занимает всё свободное место
+                .weight(0.6f) // Занимает всё свободное место
                 .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp))
                 .padding(24.dp),
             contentAlignment = Alignment.Center
@@ -110,7 +110,7 @@ fun QuizScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(25.dp))
 
         // 3. Кнопки управления
         if (!isRevealed) {
