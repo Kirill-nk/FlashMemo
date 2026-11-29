@@ -18,6 +18,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -91,8 +93,9 @@ fun HomeScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Top,
+            .padding(16.dp)
+            .verticalScroll(rememberScrollState()),
+        //verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Блок логотипа
@@ -121,11 +124,11 @@ fun HomeScreen(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Button(
                     onClick = onNavigateToLearning,
-                    modifier = Modifier.size(150.dp),
+                    modifier = Modifier.size(140.dp),
                     shape = CircleShape,
                     contentPadding = PaddingValues(0.dp)
                 ) {
-                    Text(text = "📖", fontSize = 50.sp)
+                    Text(text = "📖", fontSize = 90.sp)
                 }
                 Text(text = "Обучение", fontSize = 16.sp, modifier = Modifier.padding(top = 8.dp))
             }
@@ -134,11 +137,11 @@ fun HomeScreen(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Button(
                     onClick = onNavigateToTesting,
-                    modifier = Modifier.size(150.dp),
+                    modifier = Modifier.size(120.dp),
                     shape = CircleShape,
                     contentPadding = PaddingValues(0.dp)
                 ) {
-                    Text(text = "⏱️", fontSize = 50.sp)
+                    Text(text = "⏱️", fontSize = 70.sp)
                 }
                 Text(text = "Тест", fontSize = 16.sp, modifier = Modifier.padding(top = 8.dp))
             }
@@ -151,7 +154,7 @@ fun HomeScreen(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Button(
                 onClick = onNavigateToAddCard,
-                modifier = Modifier.size(200.dp), // Размер 200
+                modifier = Modifier.size(150.dp), // Размер 150
                 shape = CircleShape,              // Круглая
                 contentPadding = PaddingValues(0.dp),
                 colors = ButtonDefaults.buttonColors(
@@ -160,7 +163,7 @@ fun HomeScreen(
             ) {
                 Text(text = "➕", fontSize = 70.sp) // Большой плюс
             }
-            Text(text = "Добавить", fontSize = 16.sp, modifier = Modifier.padding(top = 8.dp))
+            Text(text = "Добавить карточку", fontSize = 16.sp, modifier = Modifier.padding(top = 8.dp))
         }
 
         // Отталкиваем оставшиеся нижние кнопки вниз
