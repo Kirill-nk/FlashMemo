@@ -1,6 +1,7 @@
 package com.example.flashmemo
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -63,54 +64,57 @@ fun AllCardsScreen(dao: AppDao, onBack: () -> Unit) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.Top,
+                                .padding(horizontal = 12.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             // Левая часть (текст)
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = card.name,
-                                    fontSize = 18.sp,
-                                    color = Color.Black,
-                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = card.description,
-                                    fontSize = 14.sp,
-                                    color = Color.DarkGray
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                val topicName = topicMap[card.topicId]?.name ?: "Без темы"
-                                Text(
-                                    text = "Тема: $topicName",
-                                    fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
+                                // Название и определение в одной строке через дефис
+                                Row {
+                                    Text(
+                                        text = card.name,
+                                        fontSize = 16.sp,
+                                        color = Color.Black,
+                                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = " — ${card.description}", // Добавили тире для разделения
+                                        fontSize = 14.sp,
+                                        color = Color.DarkGray,
+                                        maxLines = 1, // Ограничили ОДНОЙ строкой, чтобы карточка была низкой
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                    )
+                                }
                             }
 
                             // Правая часть (кнопки)
                             Row {
-                                IconButton(onClick = {
-                                    cardToEdit = card
-                                    editName = card.name
-                                    editDesc = card.description
-                                    editTopic = topicMap[card.topicId]
-                                    showEditDialog = true
-                                }) {
-                                    Icon(Icons.Default.Edit, contentDescription = "Редактировать")
+                                IconButton(
+                                    onClick = {
+                                        cardToEdit = card
+                                        editName = card.name
+                                        editDesc = card.description
+                                        editTopic = topicMap[card.topicId]
+                                        showEditDialog = true
+                                    },
+                                    modifier = Modifier.size(32.dp) // Еще чуть уменьшили контейнер
+                                ) {
+                                    Icon(Icons.Default.Edit, contentDescription = "Редактировать", modifier = Modifier.size(18.dp))
                                 }
-                                IconButton(onClick = {
-                                    scope.launch {
-                                        dao.deleteCard(card)
-                                    }
-                                }) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Удалить", tint = MaterialTheme.colorScheme.error)
+                                IconButton(
+                                    onClick = {
+                                        scope.launch {
+                                            dao.deleteCard(card)
+                                        }
+                                    },
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(Icons.Default.Delete, contentDescription = "Удалить", tint = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.size(18.dp))
                                 }
                             }
                         }
-                        // --- КОНЕЦ НОВОГО БЛОКА ---
                     }
                 }
             }
