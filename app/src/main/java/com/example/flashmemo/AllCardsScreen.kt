@@ -200,9 +200,13 @@ fun AllCardsScreen(dao: AppDao, onBack: () -> Unit) {
                                                     contentDescription = null
                                                 )
                                             },
-                                            onClick = {// Здесь мы добавим логику дублирования чуть позже
-                                                // Пока просто закроем меню}
+                                            onClick = {
+                                                scope.launch {
+                                                    val duplicatedCard = card.copy(id = 0, name = "${card.name} (копия)")
+                                                    dao.insertCard(duplicatedCard)
+                                                }
                                                 showCardMenu = false
+
                                             }
                                         )
                                         // Удалить

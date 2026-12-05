@@ -8,10 +8,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalDensity
 
 @Composable
 fun QuizScreen(
@@ -25,20 +29,30 @@ fun QuizScreen(
     var isRevealed by remember { mutableStateOf(false) }
     var hintText by remember { mutableStateOf("") }
     var currentRound by remember { mutableStateOf(1) }
+    var dragOffset by remember { mutableStateOf(0f) }
+    val threshold = with(LocalDensity.current) { 100.dp.toPx() } // Порог срабатывания свайпа
 
     LaunchedEffect(selectedTopicIds, isRandomOrder) {
-        val loadedCard = dao.getCardsForTopics(selectedTopicIds)
-        cards = if (isRandomOrder) {
-            loadedCard.shuffled()
-        } else {
-            loadedCard
-        }
+        val loadedCards = dao.getCardsForTopics(selectedTopicIds)
+        cards = if (isRandomOrder) loadedCards.shuffled() else loadedCards
     }
 
     // Сбрасываем ответ и подсказку при переходе к новой карточке
     LaunchedEffect(currentIndex) {
         isRevealed = false
         hintText = ""
+    }
+
+    val onNextCard = {
+        if (currentIndex < cards.size - 1) {
+            currentIndex++
+        } else {
+            if (isRandomOrder) {
+                cards = cards.shuffled()
+            }
+            currentIndex = 0
+            currentRound++
+        }
     }
 
     Column(
@@ -80,11 +94,40 @@ fun QuizScreen(
 
         Spacer(modifier = Modifier.height(30.dp))
 
-        // 2. Сама карточка
+        // 2. Неподвижная карточка со свайпами
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(2f) // Занимает всё свободное место
+                .pointerInput(currentIndex, isRevealed, cards.size) {
+                    detectHorizontalDragGestures(
+                        onDragEnd = {
+                            // Свайп влево
+                            if (dragOffset < -threshold) {
+                                if (!isRevealed) {
+                                    isRevealed = true
+                                } else {
+                                    onNextCard()
+                                }
+                            }
+                            // Свайп вправо
+                            else if (dragOffset > threshold) {
+                                if (currentIndex > 0) {
+                                    currentIndex--
+                                } else if (isRevealed) {
+                                    isRevealed = false
+                                }
+                            }
+                            // Сбрасываем счетчик после свайпа
+                            dragOffset = 0f
+                        },
+                        onHorizontalDrag = { change, dragAmount ->
+                            change.consume()
+                            // Оптимизация: используем launch для обновления, но без лишних проверок
+                            dragOffset += dragAmount
+                        }
+                    )
+                }
                 .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp))
                 .padding(24.dp),
             contentAlignment = Alignment.Center
@@ -132,24 +175,31 @@ fun QuizScreen(
                 OutlinedButton(
                     onClick = {
                         hintText =
-                            if (currentCard.description.length > 4) currentCard.description.take(4) else currentCard.description
+                            if (currentCard.description.length > 4) {
+                                currentCard.description.take(10)
+                            } else {
+                                currentCard.description
+                            }
                     },
                     modifier = Modifier
-                        .weight(1f)
-                        .height(56.dp),
+                        .size(56.dp)
+                        .padding(0.dp),
+                    shape = CircleShape,
+                    contentPadding = PaddingValues(0.dp),
                     enabled = hintText.isEmpty()
                 ) {
                     Text("💡 Подсказка")
                 }
 
-                // Кнопка показать ответ
+                // Кнопка показать ответ широкая
                 Button(
                     onClick = { isRevealed = true },
                     modifier = Modifier
                         .weight(1f)
-                        .height(56.dp)
+                        .height(56.dp),
+                    shape = RoundedCornerShape(16.dp)
                 ) {
-                    Text("Показать ответ")
+                    Text("Показать ответ", fontSize = 18.sp)
                 }
             }
         } else {
