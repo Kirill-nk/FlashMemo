@@ -11,9 +11,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun LearningSetupScreen(dao: AppDao, onBack: () -> Unit, onStartLearning: (List<Int>) -> Unit) {
+fun LearningSetupScreen(
+    dao: AppDao,
+    onBack: () -> Unit,
+    onStartLearning: (List<Int>, Boolean) -> Unit
+) {
     val topics by dao.getAllTopics().collectAsState(initial = emptyList())
     val selectedTopicIds = remember { mutableStateListOf<Int>() }
+    // 1. Добавили состояние для переключателя
+    var isRandomOrder by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -58,9 +64,24 @@ fun LearningSetupScreen(dao: AppDao, onBack: () -> Unit, onStartLearning: (List<
                 }
             }
         }
+        // 2. Добавили Row с переключателем перед кнопкой старта
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(text = "Случайный порядок", fontSize = 16.sp)
+            Switch(
+                checked = isRandomOrder,
+                onCheckedChange = { isRandomOrder = it }
+            )
+        }
+
         // Кнопка старта
         Button(
-            onClick = {onStartLearning(selectedTopicIds.toList())},
+            onClick = {onStartLearning(selectedTopicIds.toList(), isRandomOrder) },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),

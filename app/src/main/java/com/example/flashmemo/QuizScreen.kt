@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextAlign
 fun QuizScreen(
     dao: AppDao,
     selectedTopicIds: List<Int>,
+    isRandomOrder: Boolean,
     onBack: () -> Unit
 ) {
     var cards by remember { mutableStateOf<List<Card>>(emptyList()) }
@@ -25,9 +26,13 @@ fun QuizScreen(
     var hintText by remember { mutableStateOf("") }
     var currentRound by remember { mutableStateOf(1) }
 
-    LaunchedEffect(selectedTopicIds) {
-        // Загружаем и СРАЗУ ПЕРЕМЕШИВАЕМ карточки
-        cards = dao.getCardsForTopics(selectedTopicIds).shuffled()
+    LaunchedEffect(selectedTopicIds, isRandomOrder) {
+        val loadedCard = dao.getCardsForTopics(selectedTopicIds)
+        cards = if (isRandomOrder) {
+            loadedCard.shuffled()
+        } else {
+            loadedCard
+        }
     }
 
     // Сбрасываем ответ и подсказку при переходе к новой карточке
@@ -41,7 +46,7 @@ fun QuizScreen(
             .fillMaxSize()
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
-    ){
+    ) {
         // Проверка, если карточек нет
         if (cards.isEmpty()) {
             Text("В выбранных темах нет карточек!", fontSize = 20.sp, color = Color.Red)
@@ -59,7 +64,12 @@ fun QuizScreen(
         ) {
             Button(onClick = onBack) { Text("←") }
             Column(horizontalAlignment = Alignment.End) {
-                Text(text = "Круг $currentRound", fontSize = 14.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                Text(
+                    text = "Круг $currentRound",
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
+                )
                 Text(
                     text = "Вопрос ${currentIndex + 1} из ${cards.size} · осталось ${cards.size - currentIndex - 1}",
                     fontSize = 14.sp,
@@ -121,9 +131,12 @@ fun QuizScreen(
                 // Кнопка подсказки (берет первые 4 буквы)
                 OutlinedButton(
                     onClick = {
-                        hintText = if (currentCard.description.length > 4) currentCard.description.take(4) else currentCard.description
+                        hintText =
+                            if (currentCard.description.length > 4) currentCard.description.take(4) else currentCard.description
                     },
-                    modifier = Modifier.weight(1f).height(56.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(56.dp),
                     enabled = hintText.isEmpty()
                 ) {
                     Text("💡 Подсказка")
@@ -132,7 +145,9 @@ fun QuizScreen(
                 // Кнопка показать ответ
                 Button(
                     onClick = { isRevealed = true },
-                    modifier = Modifier.weight(1f).height(56.dp)
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(56.dp)
                 ) {
                     Text("Показать ответ")
                 }
@@ -150,7 +165,9 @@ fun QuizScreen(
                         currentRound++
                     }
                 },
-                modifier = Modifier.fillMaxWidth().height(56.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
             ) {
                 Text(if (currentIndex < cards.size - 1) "Следующая карточка" else "Начать новый круг")
             }

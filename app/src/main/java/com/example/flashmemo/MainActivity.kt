@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
 fun FlashMemoApp() {
     var currentScreen by remember { mutableStateOf("home") }
     var selectedTopicsForLearning by remember {mutableStateOf<List<Int>>(emptyList())}
+    var isRandomOrderForLearning by remember { mutableStateOf(false) }
     val db = AppDatabase.getDatabase(LocalContext.current)
     val dao = db.appDao()
 
@@ -58,8 +59,9 @@ fun FlashMemoApp() {
         "learning" -> LearningSetupScreen(
             dao = dao,
             onBack = { currentScreen = "home" },
-            onStartLearning = {topicIds ->
+            onStartLearning = {topicIds, isRandom ->
                 selectedTopicsForLearning = topicIds
+                isRandomOrderForLearning = isRandom
                 currentScreen = "quiz"
             }
         )
@@ -68,6 +70,7 @@ fun FlashMemoApp() {
         "quiz" -> QuizScreen(
             dao = dao,
             selectedTopicIds = selectedTopicsForLearning,
+            isRandomOrder = isRandomOrderForLearning,
             onBack = { currentScreen = "home" }
         )
 

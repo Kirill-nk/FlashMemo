@@ -9,7 +9,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import android.widget.Toast
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardCapitalization
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -25,7 +27,6 @@ fun AddCardScreen(dao: AppDao, onBack: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     var selectedTopic by remember { mutableStateOf<Topic?>(null) }
 
-
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
@@ -36,7 +37,7 @@ fun AddCardScreen(dao: AppDao, onBack: () -> Unit) {
     ) {
         // Заголовок с кнопкой назад
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Button(onClick = onBack) { Text("←") }
+            Button(onClick = onBack) { Text("←")}
             Text(
                 text = "Новая карточка",
                 fontSize = 24.sp,
@@ -51,7 +52,8 @@ fun AddCardScreen(dao: AppDao, onBack: () -> Unit) {
             value = name,
             onValueChange = { name = it },
             label = { Text("Название (термин)") },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -64,7 +66,8 @@ fun AddCardScreen(dao: AppDao, onBack: () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(150.dp), // Делаем поле выше
-            maxLines = 10
+            maxLines = 10,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -116,7 +119,6 @@ fun AddCardScreen(dao: AppDao, onBack: () -> Unit) {
             onClick = {
                 // Проверка, что все поля заполнены
                 if (name.isNotBlank() && description.isNotBlank() && selectedTopic != null) {
-                    // ИСПРАВЛЕНИЕ: Сохраняем текст в переменные ДО запуска корутины, чтобы избежать Race Condition
                     val currentName = name
                     val currentDesc = description
                     val currentTopicId = selectedTopic!!.id
@@ -130,7 +132,6 @@ fun AddCardScreen(dao: AppDao, onBack: () -> Unit) {
                         dao.insertCard(newCard)
                         name = ""
                         description = ""
-
                         Toast.makeText(context, "Карточка сохранена!", Toast.LENGTH_SHORT).show()
                     }
                 }
@@ -138,7 +139,6 @@ fun AddCardScreen(dao: AppDao, onBack: () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
-            // Кнопка неактивна, пока все поля не заполнены
             enabled = name.isNotBlank() && description.isNotBlank() && selectedTopic != null
         ) {
             Text("Сохранить", fontSize = 18.sp)
