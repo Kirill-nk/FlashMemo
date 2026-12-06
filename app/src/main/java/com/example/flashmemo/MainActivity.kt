@@ -11,22 +11,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
-
 
 // --- ТОЧКА ВХОДА ---
 class MainActivity : ComponentActivity() {
@@ -43,10 +35,13 @@ class MainActivity : ComponentActivity() {
 // Главный контроллер навигации
 @Composable
 fun FlashMemoApp() {
+    val context = LocalContext.current
     var currentScreen by remember { mutableStateOf("home") }
     var selectedTopicsForLearning by remember { mutableStateOf<List<Int>>(emptyList()) }
     var isRandomOrderForLearning by remember { mutableStateOf(false) }
-    val db = AppDatabase.getDatabase(LocalContext.current)
+
+    // ИСПРАВЛЕНО: используем context
+    val db = AppDatabase.getDatabase(context)
     val dao = db.appDao()
 
     when (currentScreen) {
@@ -56,7 +51,8 @@ fun FlashMemoApp() {
             onNavigateToTopics = { currentScreen = "topics" },
             onNavigateToAddCard = { currentScreen = "add_card" },
             onNavigateToAllCards = { currentScreen = "all_cards" },
-            onNavigateToStats = { currentScreen = "stats" }
+            onNavigateToStats = { currentScreen = "stats" },
+            onExportDatabase = { exportDatabase(context) }
         )
 
         "learning" -> LearningSetupScreen(
@@ -94,15 +90,14 @@ fun HomeScreen(
     onNavigateToTopics: () -> Unit,
     onNavigateToAddCard: () -> Unit,
     onNavigateToAllCards: () -> Unit,
-    onNavigateToStats: () -> Unit
-
+    onNavigateToStats: () -> Unit,
+    onExportDatabase: () -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(16.dp)
             .verticalScroll(rememberScrollState()),
-        //verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Шапка: Логотип слева, Текст справа
@@ -162,7 +157,6 @@ fun HomeScreen(
                 Text(text = "Тест", fontSize = 16.sp, modifier = Modifier.padding(top = 8.dp))
             }
         }
-        // Немного отступа перед большой кнопкой
         Spacer(modifier = Modifier.height(20.dp))
 
         // --- БОЛЬШАЯ КРУГЛАЯ КНОПКА (Добавить карточку) ---
@@ -176,7 +170,7 @@ fun HomeScreen(
                     containerColor = MaterialTheme.colorScheme.tertiaryContainer
                 )
             ) {
-                Text(text = "➕", fontSize = 70.sp) // Большой плюс
+                Text(text = "➕", fontSize = 70.sp)
             }
             Text(
                 text = "Добавить карточку",
@@ -187,7 +181,6 @@ fun HomeScreen(
 
         Spacer(modifier = Modifier.height(40.dp))
 
-
         // Блок нижних кнопок
         Column(
             modifier = Modifier.fillMaxWidth()
@@ -195,42 +188,82 @@ fun HomeScreen(
             MenuButton("📋 Все карточки", onNavigateToAllCards)
             MenuButton("🗂️ Управление темами", onNavigateToTopics)
             MenuButton("📊 Статистика", onNavigateToStats)
+            MenuButton("💾 Экспорт базы (Бэкап)", onExportDatabase)
+        }
+    } // <--- ЗАКРЫВАЕТ COLUMN И HOMESCREEN
+} // <--- ЗАКРЫВАЕТ HOMESCREEN. ДАЛЬШЕ ВСЁ БЕЗ ОТСТУПОВ
+
+// ==========================================
+// Второстепенная кнопка для главного меню
+// ==========================================
+@Composable
+fun MenuButton(text: String, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp)
+            .height(50.dp),
+        shape = RoundedCornerShape(50),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+        )
+    ) {
+        Text(text = text, fontSize = 16.sp)
+    }
+}
+
+// ==========================================
+// Заглушка для остальных экранов
+// ==========================================
+@Composable
+fun PlaceholderScreen(title: String, onBack: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(text = title, fontSize = 28.sp, modifier = Modifier.padding(bottom = 30.dp))
+        Button(onClick = onBack) {
+            Text("Назад в меню")
         }
     }
 }
 
-    // Второстепенная кнопка для главного меню
-    @Composable
-    fun MenuButton(text: String, onClick: () -> Unit) {
-        Button(
-            onClick = onClick,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 6.dp)
-                .height(50.dp),
-            shape = RoundedCornerShape(50),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-            )
-        ) {
-            Text(text = text, fontSize = 16.sp)
-        }
+// ==========================================
+// Функция экспорта базы данных
+// ==========================================
+fun exportDatabase(context: android.content.Context) {
+    val dbFile = context.getDatabasePath("flashmemo_database")
+    if (!dbFile.exists()) {
+        android.widget.Toast.makeText(context, "База данных пуста или не найдена!", android.widget.Toast.LENGTH_SHORT).show()
+        return
     }
 
-    // Заглушка для остальных экранов
-    @Composable
-    fun PlaceholderScreen(title: String, onBack: () -> Unit) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(text = title, fontSize = 28.sp, modifier = Modifier.padding(bottom = 30.dp))
-            Button(onClick = onBack) {
-                Text("Назад в меню")
-            }
-        }
+    val tempFile = java.io.File(context.cacheDir, "FlashMemo_Backup.db")
+    dbFile.copyTo(tempFile, overwrite = true)
+
+    val uri = androidx.core.content.FileProvider.getUriForFile(
+        context,
+        "${context.packageName}.fileprovider",
+        tempFile
+    )
+
+    val intent = android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT).apply {
+        addCategory(android.content.Intent.CATEGORY_OPENABLE)
+        type = "application/x-sqlite3"
+        putExtra(android.content.Intent.EXTRA_TITLE, "FlashMemo_Backup.db")
+        putExtra(android.content.Intent.EXTRA_STREAM, uri)
+        addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
+
+    try {
+        context.startActivity(intent)
+        android.widget.Toast.makeText(context, "Выберите папку для сохранения...", android.widget.Toast.LENGTH_LONG).show()
+    } catch (e: Exception) {
+        android.widget.Toast.makeText(context, "Ошибка: ${e.message}", android.widget.Toast.LENGTH_LONG).show()
+    }
+}

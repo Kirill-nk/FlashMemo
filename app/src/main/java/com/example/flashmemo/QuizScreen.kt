@@ -8,7 +8,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
@@ -16,6 +15,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.gestures.detectDragGestures
 
 @Composable
 fun QuizScreen(
@@ -31,6 +31,9 @@ fun QuizScreen(
     var currentRound by remember { mutableStateOf(1) }
     var dragOffset by remember { mutableStateOf(0f) }
     val threshold = with(LocalDensity.current) { 100.dp.toPx() } // Порог срабатывания свайпа
+    var dragX by remember { mutableStateOf(0f) }
+    var dragY by remember { mutableStateOf(0f) }
+    var isGoingBackward by remember { mutableStateOf(false) }
 
     LaunchedEffect(selectedTopicIds, isRandomOrder) {
         val loadedCards = dao.getCardsForTopics(selectedTopicIds)
@@ -39,8 +42,11 @@ fun QuizScreen(
 
     // Сбрасываем ответ и подсказку при переходе к новой карточке
     LaunchedEffect(currentIndex) {
-        isRevealed = false
+        if (!isGoingBackward) {
+            isRevealed = false
+        }
         hintText = ""
+        isGoingBackward = false // Сбрасываем флаг после использования
     }
 
     val onNextCard = {
@@ -100,31 +106,46 @@ fun QuizScreen(
                 .fillMaxWidth()
                 .weight(2f) // Занимает всё свободное место
                 .pointerInput(currentIndex, isRevealed, cards.size) {
-                    detectHorizontalDragGestures(
+                    detectDragGestures(
                         onDragEnd = {
-                            // Свайп влево
-                            if (dragOffset < -threshold) {
+                            val isHorizontal = kotlin.math.abs(dragX) > kotlin.math.abs(dragY)
+
+                            // Определяем, куда был свайп
+                            val isForward = if (isHorizontal) dragX < -threshold else dragY < -threshold
+                            val isBackward = if (isHorizontal) dragX > threshold else dragY > threshold
+
+                            if (isForward) {
+                                // --- СВАЙП ВПЕРЕД (Влево / Вверх) ---
                                 if (!isRevealed) {
+                                    // 1-й свайп: Показываем ответ
                                     isRevealed = true
                                 } else {
+                                    // 2-й свайп: Переходим к следующей (ответ скроется сам)
                                     onNextCard()
                                 }
-                            }
-                            // Свайп вправо
-                            else if (dragOffset > threshold) {
-                                if (currentIndex > 0) {
-                                    currentIndex--
-                                } else if (isRevealed) {
-                                    isRevealed = false
+                            } else if (isBackward) {
+                                // --- СВАЙП НАЗАД (Вправо / Вниз) ---
+                                if (!isRevealed) {
+                                    // 1-й свайп: Показываем ответ
+                                    isRevealed = true
+                                } else {
+                                    // 2-й свайп: Идем на предыдущую карточку
+                                    if (currentIndex > 0) {
+                                        isGoingBackward = true // <--- Флаг "не закрывай ответ"
+                                        currentIndex--
+                                        isRevealed = true // <--- Оставляем ответ открытым
+                                    }
                                 }
                             }
-                            // Сбрасываем счетчик после свайпа
-                            dragOffset = 0f
+
+                            // Сбрасываем накопленные значения
+                            dragX = 0f
+                            dragY = 0f
                         },
-                        onHorizontalDrag = { change, dragAmount ->
+                        onDrag = { change, dragAmount ->
                             change.consume()
-                            // Оптимизация: используем launch для обновления, но без лишних проверок
-                            dragOffset += dragAmount
+                            dragX += dragAmount.x
+                            dragY += dragAmount.y
                         }
                     )
                 }
