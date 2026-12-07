@@ -30,7 +30,7 @@ fun QuizScreen(
     var hintText by remember { mutableStateOf("") }
     var currentRound by remember { mutableStateOf(1) }
     var dragOffset by remember { mutableStateOf(0f) }
-    val threshold = with(LocalDensity.current) { 100.dp.toPx() } // Порог срабатывания свайпа
+    val threshold = with(LocalDensity.current) { 40.dp.toPx() } // Порог срабатывания свайпа
     var dragX by remember { mutableStateOf(0f) }
     var dragY by remember { mutableStateOf(0f) }
     var isGoingBackward by remember { mutableStateOf(false) }
@@ -76,13 +76,13 @@ fun QuizScreen(
 
         val currentCard = cards[currentIndex]
 
-        // 1. Шапка с кнопкой Назад и прогрессом
+        // 1. Шапка
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Button(onClick = onBack) { Text("←") }
+            Button(onClick = onBack) { Text("<-") }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     text = "Круг $currentRound",
@@ -100,45 +100,31 @@ fun QuizScreen(
 
         Spacer(modifier = Modifier.height(30.dp))
 
-        // 2. Неподвижная карточка со свайпами
+        // --- 2. ОБЛАСТЬ СВАЙПА (только карточка) ---
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(2f) // Занимает всё свободное место
+                .weight(1f) // Занимает всё пространство над кнопками
                 .pointerInput(currentIndex, isRevealed, cards.size) {
                     detectDragGestures(
                         onDragEnd = {
                             val isHorizontal = kotlin.math.abs(dragX) > kotlin.math.abs(dragY)
-
-                            // Определяем, куда был свайп
                             val isForward = if (isHorizontal) dragX < -threshold else dragY < -threshold
                             val isBackward = if (isHorizontal) dragX > threshold else dragY > threshold
 
                             if (isForward) {
-                                // --- СВАЙП ВПЕРЕД (Влево / Вверх) ---
                                 if (!isRevealed) {
-                                    // 1-й свайп: Показываем ответ
                                     isRevealed = true
                                 } else {
-                                    // 2-й свайп: Переходим к следующей (ответ скроется сам)
                                     onNextCard()
                                 }
                             } else if (isBackward) {
-                                // --- СВАЙП НАЗАД (Вправо / Вниз) ---
-                                if (!isRevealed) {
-                                    // 1-й свайп: Показываем ответ
+                                if (currentIndex > 0) {
+                                    isGoingBackward = true
+                                    currentIndex--
                                     isRevealed = true
-                                } else {
-                                    // 2-й свайп: Идем на предыдущую карточку
-                                    if (currentIndex > 0) {
-                                        isGoingBackward = true // <--- Флаг "не закрывай ответ"
-                                        currentIndex--
-                                        isRevealed = true // <--- Оставляем ответ открытым
-                                    }
                                 }
                             }
-
-                            // Сбрасываем накопленные значения
                             dragX = 0f
                             dragY = 0f
                         },
@@ -148,100 +134,83 @@ fun QuizScreen(
                             dragY += dragAmount.y
                         }
                     )
-                }
-                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp))
-                .padding(24.dp),
+                },
             contentAlignment = Alignment.Center
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                // Термин
-                Text(
-                    text = currentCard.name,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    color = Color.Black
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Логика отображения (Ответ или Подсказка)
-                if (isRevealed) {
+            // Сама карточка
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.9f)
+                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp))
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = currentCard.description,
-                        fontSize = 20.sp,
+                        text = currentCard.name,
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
-                        color = Color.DarkGray
+                        color = Color.Black
                     )
-                } else if (hintText.isNotEmpty()) {
-                    Text(
-                        text = "Подсказка: $hintText...",
-                        fontSize = 18.sp,
-                        textAlign = TextAlign.Center,
-                        color = Color.Gray
-                    )
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    if (isRevealed) {
+                        Text(
+                            text = currentCard.description,
+                            fontSize = 20.sp,
+                            textAlign = TextAlign.Center,
+                            color = Color.DarkGray
+                        )
+                    } else if (hintText.isNotEmpty()) {
+                        Text(
+                            text = "Подсказка: $hintText...",
+                            fontSize = 18.sp,
+                            textAlign = TextAlign.Center,
+                            color = Color.Gray
+                        )
+                    }
                 }
             }
-        }
+        } // <--- ЗАКРЫВАЕТСЯ ОБЛАСТЬ СВАЙПА (Box)
 
-        Spacer(modifier = Modifier.weight(1f))
+        // --- 3. КНОПКИ (ВНЕ области свайпа, внизу главного Column) ---
+        Spacer(modifier = Modifier.height(16.dp))
 
-        // 3. Кнопки управления
         if (!isRevealed) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Кнопка подсказки (берет первые 4 буквы)
                 OutlinedButton(
                     onClick = {
-                        hintText =
-                            if (currentCard.description.length > 4) {
-                                currentCard.description.take(10)
-                            } else {
-                                currentCard.description
-                            }
+                        hintText = if (currentCard.description.length > 4) currentCard.description.take(10) else currentCard.description
                     },
-                    modifier = Modifier
-                        .size(56.dp)
-                        .padding(0.dp),
+                    modifier = Modifier.size(56.dp),
                     shape = CircleShape,
                     contentPadding = PaddingValues(0.dp),
                     enabled = hintText.isEmpty()
                 ) {
-                    Text("💡 Подсказка")
+                    Text("💡")
                 }
 
-                // Кнопка показать ответ широкая
                 Button(
                     onClick = { isRevealed = true },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(56.dp),
+                    modifier = Modifier.weight(1f).height(56.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Text("Показать ответ", fontSize = 18.sp)
                 }
             }
         } else {
-            // Кнопка Далее / Новый круг
             Button(
-                onClick = {
-                    if (currentIndex < cards.size - 1) {
-                        currentIndex++
-                    } else {
-                        // Начинаем новый круг
-                        cards = cards.shuffled()
-                        currentIndex = 0
-                        currentRound++
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp)
+                onClick = { onNextCard() },
+                modifier = Modifier.fillMaxWidth().height(56.dp)
             ) {
                 Text(if (currentIndex < cards.size - 1) "Следующая карточка" else "Начать новый круг")
             }
         }
-    }
-}
+    } // <--- ЗАКРЫВАЕТСЯ ГЛАВНЫЙ COLUMN
+} // <--- ЗАКРЫВАЕТСЯ ФУНКЦИЯ QuizScreen

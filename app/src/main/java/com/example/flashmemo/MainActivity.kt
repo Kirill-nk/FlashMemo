@@ -239,30 +239,45 @@ fun PlaceholderScreen(title: String, onBack: () -> Unit) {
 fun exportDatabase(context: android.content.Context) {
     val dbFile = context.getDatabasePath("flashmemo_database")
     if (!dbFile.exists()) {
-        android.widget.Toast.makeText(context, "База данных пуста или не найдена!", android.widget.Toast.LENGTH_SHORT).show()
+        android.widget.Toast.makeText(context, "База данных не найдена!", android.widget.Toast.LENGTH_SHORT).show()
         return
     }
 
-    val tempFile = java.io.File(context.cacheDir, "FlashMemo_Backup.db")
-    dbFile.copyTo(tempFile, overwrite = true)
-
-    val uri = androidx.core.content.FileProvider.getUriForFile(
-        context,
-        "${context.packageName}.fileprovider",
-        tempFile
-    )
-
-    val intent = android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT).apply {
-        addCategory(android.content.Intent.CATEGORY_OPENABLE)
-        type = "application/x-sqlite3"
-        putExtra(android.content.Intent.EXTRA_TITLE, "FlashMemo_Backup.db")
-        putExtra(android.content.Intent.EXTRA_STREAM, uri)
-        addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    }
-
     try {
+        // 1. Сохраняем во временную папку с ПРАВИЛЬНЫМ расширением
+        val tempFile = java.io.File(context.cacheDir, "FlashMemo_Backup.db")
+
+        val inputStream = java.io.FileInputStream(dbFile)
+        val outputStream = java.io.FileOutputStream(tempFile)
+        inputStream.use { input ->
+            outputStream.use { output ->
+                input.copyTo(output)
+            }
+        }
+
+        // 2. Проверяем размер
+        val sizeKb = tempFile.length() / 1024
+        android.widget.Toast.makeText(context, "Копирование: $sizeKb КБ", android.widget.Toast.LENGTH_SHORT).show()
+
+        // 3. Открываем окно сохранения
+        val uri = androidx.core.content.FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            tempFile
+        )
+
+        val intent = android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(android.content.Intent.CATEGORY_OPENABLE)
+            type = "application/x-sqlite3"
+            // ВАЖНО: принудительно добавляем .db в имя файла
+            putExtra(android.content.Intent.EXTRA_TITLE, "FlashMemo_Backup.db")
+            putExtra(android.content.Intent.EXTRA_STREAM, uri)
+            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+
         context.startActivity(intent)
         android.widget.Toast.makeText(context, "Выберите папку для сохранения...", android.widget.Toast.LENGTH_LONG).show()
+
     } catch (e: Exception) {
         android.widget.Toast.makeText(context, "Ошибка: ${e.message}", android.widget.Toast.LENGTH_LONG).show()
     }
