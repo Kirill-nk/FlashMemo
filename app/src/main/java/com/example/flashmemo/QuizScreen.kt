@@ -22,13 +22,18 @@ fun QuizScreen(
     dao: AppDao,
     selectedTopicIds: List<Int>,
     isRandomOrder: Boolean,
+    initialIndex: Int = 0,
+    initialRound: Int = 1,
+    initialCards: List<Card> = emptyList(),
+    onProgressUpdate: (Int, Int, List<Card>) -> Unit,
     onBack: () -> Unit
+
 ) {
-    var cards by remember { mutableStateOf<List<Card>>(emptyList()) }
-    var currentIndex by remember { mutableStateOf(0) }
+    var cards by remember { mutableStateOf(initialCards) }
+    var currentIndex by remember { mutableStateOf(initialIndex) }
     var isRevealed by remember { mutableStateOf(false) }
     var hintText by remember { mutableStateOf("") }
-    var currentRound by remember { mutableStateOf(1) }
+    var currentRound by remember { mutableStateOf(initialRound) }
     var dragOffset by remember { mutableStateOf(0f) }
     val threshold = with(LocalDensity.current) { 40.dp.toPx() } // Порог срабатывания свайпа
     var dragX by remember { mutableStateOf(0f) }
@@ -36,9 +41,12 @@ fun QuizScreen(
     var isGoingBackward by remember { mutableStateOf(false) }
 
     LaunchedEffect(selectedTopicIds, isRandomOrder) {
-        val loadedCards = dao.getCardsForTopics(selectedTopicIds)
-        cards = if (isRandomOrder) loadedCards.shuffled() else loadedCards
+        if (cards.isEmpty()) {
+            val loadedCards = dao.getCardsForTopics(selectedTopicIds)
+            cards = if (isRandomOrder) loadedCards.shuffled() else loadedCards
+        }
     }
+
 
     // Сбрасываем ответ и подсказку при переходе к новой карточке
     LaunchedEffect(currentIndex) {
@@ -50,15 +58,23 @@ fun QuizScreen(
     }
 
     val onNextCard = {
-        if (currentIndex < cards.size - 1) {
-            currentIndex++
+        val nextIndex = if (currentIndex < cards.size - 1) currentIndex + 1 else 0
+        val nextRound = if (currentIndex < cards.size - 1) currentRound else currentRound + 1
+
+        // Если начинаем новый круг и включен случайный порядок — перемешиваем
+        val nextCards = if (currentIndex >= cards.size - 1 && isRandomOrder) {
+            cards.shuffled()
         } else {
-            if (isRandomOrder) {
-                cards = cards.shuffled()
-            }
-            currentIndex = 0
-            currentRound++
+            cards
         }
+
+        // 1. Сохраняем прогресс СИНХРОННО (наверх в MainActivity)
+        onProgressUpdate(nextIndex, nextRound, nextCards)
+
+        // 2. Обновляем состояние экрана
+        currentIndex = nextIndex
+        currentRound = nextRound
+        cards = nextCards
     }
 
     Column(
@@ -70,7 +86,10 @@ fun QuizScreen(
         // Проверка, если карточек нет
         if (cards.isEmpty()) {
             Text("В выбранных темах нет карточек!", fontSize = 20.sp, color = Color.Red)
-            Button(onClick = onBack, modifier = Modifier.padding(top = 20.dp)) { Text("Назад") }
+            Button(onClick = {
+                onProgressUpdate(currentIndex, currentRound, cards)
+                onBack()
+            }, modifier = Modifier.padding(top = 20.dp)) { Text("Назад") }
             return@Column
         }
 
@@ -82,7 +101,11 @@ fun QuizScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Button(onClick = onBack) { Text("<-") }
+            Button(onClick = {
+                // Сохраняем прогресс перед выходом
+                onProgressUpdate(currentIndex, currentRound, cards)
+                onBack()
+            }) { Text("<-") }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     text = "Круг $currentRound",
@@ -123,6 +146,7 @@ fun QuizScreen(
                                     isGoingBackward = true
                                     currentIndex--
                                     isRevealed = true
+                                    onProgressUpdate(currentIndex, currentRound, cards)
                                 }
                             }
                             dragX = 0f

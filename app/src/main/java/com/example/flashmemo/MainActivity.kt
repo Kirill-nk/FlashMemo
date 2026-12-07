@@ -37,6 +37,9 @@ class MainActivity : ComponentActivity() {
 fun FlashMemoApp() {
     val context = LocalContext.current
     var currentScreen by remember { mutableStateOf("home") }
+    var savedCardIndex by remember { mutableStateOf(0) }
+    var savedRound by remember { mutableStateOf(1) }
+    var savedCards by remember { mutableStateOf<List<Card>>(emptyList()) }
     var selectedTopicsForLearning by remember { mutableStateOf<List<Int>>(emptyList()) }
     var isRandomOrderForLearning by remember { mutableStateOf(false) }
 
@@ -61,6 +64,9 @@ fun FlashMemoApp() {
             onStartLearning = { topicIds, isRandom ->
                 selectedTopicsForLearning = topicIds
                 isRandomOrderForLearning = isRandom
+                savedCardIndex = 0
+                savedRound = 1
+                savedCards = emptyList()
                 currentScreen = "quiz"
             }
         )
@@ -71,6 +77,14 @@ fun FlashMemoApp() {
             dao = dao,
             selectedTopicIds = selectedTopicsForLearning,
             isRandomOrder = isRandomOrderForLearning,
+            initialIndex = savedCardIndex,
+            initialRound = savedRound,
+            initialCards = savedCards,
+            onProgressUpdate = { index, round, cards ->
+                savedCardIndex = index
+                savedRound = round
+                savedCards = cards
+            },
             onBack = { currentScreen = "home" }
         )
 
