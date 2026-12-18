@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.style.TextAlign
+import com.example.flashmemo.ui.theme.LearningProgressStorage
 
 // --- ТОЧКА ВХОДА ---
 class MainActivity : ComponentActivity() {
@@ -43,7 +44,6 @@ fun FlashMemoApp() {
     var selectedTopicsForLearning by remember { mutableStateOf<List<Int>>(emptyList()) }
     var isRandomOrderForLearning by remember { mutableStateOf(false) }
 
-    // ИСПРАВЛЕНО: используем context
     val db = AppDatabase.getDatabase(context)
     val dao = db.appDao()
 
@@ -56,6 +56,7 @@ fun FlashMemoApp() {
             onNavigateToAllCards = { currentScreen = "all_cards" },
             onNavigateToStats = { currentScreen = "stats" },
             onExportDatabase = { exportDatabase(context) }
+
         )
 
         "learning" -> LearningSetupScreen(
@@ -67,7 +68,19 @@ fun FlashMemoApp() {
                 savedCardIndex = 0
                 savedRound = 1
                 savedCards = emptyList()
+                LearningProgressStorage.clear(context)
                 currentScreen = "quiz"
+            },
+            onContinueLearning = {
+                val progress = LearningProgressStorage.load(context)
+                if (progress != null) {
+                    savedCardIndex = progress.cardIndex
+                    savedRound = progress.round
+                    savedCards = progress.cards
+                    selectedTopicsForLearning = progress.topicIds
+                    isRandomOrderForLearning = progress.isRandomOrder
+                    currentScreen = "quiz"
+                }
             }
         )
 
@@ -84,8 +97,18 @@ fun FlashMemoApp() {
                 savedCardIndex = index
                 savedRound = round
                 savedCards = cards
+                LearningProgressStorage.save(
+                    context,
+                    LearningProgressStorage.Progress(
+                        cardIndex = index,
+                        round = round,
+                        cards = cards,
+                        topicIds = selectedTopicsForLearning,
+                        isRandomOrder = isRandomOrderForLearning
+                    )
+                )
             },
-            onBack = { currentScreen = "home" }
+            onBack = { currentScreen = "learning" }
         )
 
         "testing" -> PlaceholderScreen("Тестирование", onBack = { currentScreen = "home" })
@@ -105,7 +128,7 @@ fun HomeScreen(
     onNavigateToAddCard: () -> Unit,
     onNavigateToAllCards: () -> Unit,
     onNavigateToStats: () -> Unit,
-    onExportDatabase: () -> Unit
+    onExportDatabase: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -171,6 +194,7 @@ fun HomeScreen(
                 Text(text = "Тест", fontSize = 16.sp, modifier = Modifier.padding(top = 8.dp))
             }
         }
+
         Spacer(modifier = Modifier.height(20.dp))
 
         // --- БОЛЬШАЯ КРУГЛАЯ КНОПКА (Добавить карточку) ---

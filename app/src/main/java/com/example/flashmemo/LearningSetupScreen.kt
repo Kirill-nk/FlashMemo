@@ -9,17 +9,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.flashmemo.ui.theme.LearningProgressStorage
 
 @Composable
 fun LearningSetupScreen(
     dao: AppDao,
     onBack: () -> Unit,
-    onStartLearning: (List<Int>, Boolean) -> Unit
+    onStartLearning: (List<Int>, Boolean) -> Unit,
+    onContinueLearning: () -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val topics by dao.getAllTopics().collectAsState(initial = emptyList())
     val selectedTopicIds = remember { mutableStateListOf<Int>() }
     // 1. Добавили состояние для переключателя
     var isRandomOrder by remember { mutableStateOf(false) }
+    val hasSavedProgress = remember { LearningProgressStorage.hasProgress(context) }
+
 
     Column(
         modifier = Modifier
@@ -35,6 +40,22 @@ fun LearningSetupScreen(
             )
         }
         Spacer(modifier = Modifier.height(20.dp))
+        if (hasSavedProgress) {
+            Button(
+                onClick = onContinueLearning,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            ) {
+                Text(text = "▶️ Продолжить обучение", fontSize = 18.sp)
+            }
+            Spacer(modifier = Modifier.height(20.dp))
+        }
         Text("Выберите темы для тренировки:", fontSize = 18.sp)
         Spacer(modifier = Modifier.height(10.dp))
 
@@ -46,7 +67,7 @@ fun LearningSetupScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 4.dp),
+                            .padding(vertical = 1.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Checkbox(

@@ -89,7 +89,7 @@ fun QuizScreen(
             Button(onClick = {
                 onProgressUpdate(currentIndex, currentRound, cards)
                 onBack()
-            }, modifier = Modifier.padding(top = 20.dp)) { Text("Назад") }
+            }   , modifier = Modifier.padding(top = 20.dp)) { Text("Назад") }
             return@Column
         }
 
@@ -105,7 +105,7 @@ fun QuizScreen(
                 // Сохраняем прогресс перед выходом
                 onProgressUpdate(currentIndex, currentRound, cards)
                 onBack()
-            }) { Text("<-") }
+            }) { Text("←") }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     text = "Круг $currentRound",
